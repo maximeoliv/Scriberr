@@ -37,7 +37,8 @@ type Config struct {
 	AllowedOrigins []string
 	SecureCookies  bool // Explicit control over Secure flag (for HTTPS deployments)
 	// OpenAI configuration
-	OpenAIAPIKey string
+	OpenAIAPIKey  string
+	OpenAIBaseURL string // OpenAI-compatible API base URL (default: https://api.openai.com/v1). Override to point at a self-hosted Whisper (faster-whisper-server, openedai-whisper, or any OpenAI-compatible /audio/transcriptions endpoint).
 
 	// Hugging Face configuration
 	HFToken string
@@ -69,6 +70,7 @@ func Load() *Config {
 		WhisperXEnv:    getEnv("WHISPERX_ENV", "data/whisperx-env"),
 		SecureCookies:  getEnv("SECURE_COOKIES", defaultSecure) == "true",
 		OpenAIAPIKey:   getEnv("OPENAI_API_KEY", ""),
+		OpenAIBaseURL:  strings.TrimRight(getEnv("OPENAI_BASE_URL", "https://api.openai.com/v1"), "/"),
 		HFToken:        getEnv("HF_TOKEN", ""),
 	}
 }

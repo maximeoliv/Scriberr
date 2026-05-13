@@ -20,16 +20,33 @@ import (
 // OpenAIAdapter implements the TranscriptionAdapter interface for OpenAI API
 type OpenAIAdapter struct {
 	*BaseAdapter
-	apiKey string
+	apiKey  string
+	baseURL string // OpenAI-compatible API base URL (e.g. https://api.openai.com/v1 or http://localhost:8000/v1 for self-hosted)
 }
 
-// NewOpenAIAdapter creates a new OpenAI adapter
-func NewOpenAIAdapter(apiKey string) *OpenAIAdapter {
+// defaultOpenAIBaseURL is used when no base URL is provided.
+const defaultOpenAIBaseURL = "https://api.openai.com/v1"
+
+// NewOpenAIAdapter creates a new OpenAI adapter.
+// baseURL is the OpenAI-compatible API root (e.g. "https://api.openai.com/v1" or a self-hosted equivalent).
+// If baseURL is empty, defaults to the public OpenAI endpoint.
+func NewOpenAIAdapter(apiKey, baseURL string) *OpenAIAdapter {
+	if baseURL == "" {
+		baseURL = defaultOpenAIBaseURL
+	}
+	baseURL = strings.TrimRight(baseURL, "/")
+
+	displayName := "OpenAI Whisper API"
+	description := "Cloud-based transcription using OpenAI's Whisper model"
+	if baseURL != defaultOpenAIBaseURL {
+		displayName = "OpenAI-compatible Whisper (" + baseURL + ")"
+		description = "Transcription via an OpenAI-compatible API endpoint at " + baseURL
+	}
 	capabilities := interfaces.ModelCapabilities{
 		ModelID:     "openai_whisper",
 		ModelFamily: "openai",
-		DisplayName: "OpenAI Whisper API",
-		Description: "Cloud-based transcription using OpenAI's Whisper model",
+		DisplayName: displayName,
+		Description: description,
 		Version:     "v1",
 		SupportedLanguages: []string{
 			"af", "ar", "hy", "az", "be", "bs", "bg", "ca", "zh", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "gl", "de", "el", "he", "hi", "hu", "is", "id", "it", "ja", "kn", "kk", "ko", "lv", "lt", "mk", "ms", "mr", "mi", "ne", "no", "fa", "pl", "pt", "ro", "ru", "sr", "sk", "sl", "es", "sw", "sv", "tl", "ta", "th", "tr", "uk", "ur", "vi", "cy",
@@ -47,7 +64,7 @@ func NewOpenAIAdapter(apiKey string) *OpenAIAdapter {
 		},
 		Metadata: map[string]string{
 			"provider": "openai",
-			"api_url":  "https://api.openai.com/v1/audio/transcriptions",
+			"api_url":  baseURL + "/audio/transcriptions",
 		},
 	}
 
@@ -99,6 +116,7 @@ func NewOpenAIAdapter(apiKey string) *OpenAIAdapter {
 	return &OpenAIAdapter{
 		BaseAdapter: baseAdapter,
 		apiKey:      apiKey,
+		baseURL:     baseURL,
 	}
 }
 
@@ -224,8 +242,9 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, input interfaces.AudioIn
 	}
 
 	// Create request
-	writeLog("Sending request to OpenAI API...")
-	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.openai.com/v1/audio/transcriptions", body)
+	endpoint := a.baseURL + "/audio/transcriptions"
+	writeLog("Sending request to %s ...", endpoint)
+	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, body)
 	if err != nil {
 		writeLog("Error: Failed to create request: %v", err)
 		return nil, fmt.Errorf("failed to create request: %w", err)

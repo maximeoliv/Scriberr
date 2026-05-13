@@ -238,7 +238,7 @@ func registerAdapters(cfg *config.Config) {
 	registry.RegisterTranscriptionAdapter("voxtral",
 		adapters.NewVoxtralAdapter(voxtralEnvPath))
 	registry.RegisterTranscriptionAdapter("openai_whisper",
-		adapters.NewOpenAIAdapter(cfg.OpenAIAPIKey))
+		adapters.NewOpenAIAdapter(cfg.OpenAIAPIKey, cfg.OpenAIBaseURL))
 
 	// Register diarization adapters
 	registry.RegisterDiarizationAdapter("pyannote",
