@@ -228,23 +228,51 @@ func registerAdapters(cfg *config.Config) {
 	// Dedicated environment path for Voxtral (Mistral AI model)
 	voxtralEnvPath := filepath.Join(cfg.WhisperXEnv, "voxtral")
 
-	// Register transcription adapters
-	registry.RegisterTranscriptionAdapter("whisperx",
-		adapters.NewWhisperXAdapter(cfg.WhisperXEnv))
-	registry.RegisterTranscriptionAdapter("parakeet",
-		adapters.NewParakeetAdapter(nvidiaEnvPath))
-	registry.RegisterTranscriptionAdapter("canary",
-		adapters.NewCanaryAdapter(nvidiaEnvPath)) // Shares with Parakeet
-	registry.RegisterTranscriptionAdapter("voxtral",
-		adapters.NewVoxtralAdapter(voxtralEnvPath))
-	registry.RegisterTranscriptionAdapter("openai_whisper",
-		adapters.NewOpenAIAdapter(cfg.OpenAIAPIKey, cfg.OpenAIBaseURL))
+	// Register transcription adapters (filtered by ENABLED_TRANSCRIPTION_ADAPTERS env var if set)
+	if cfg.IsTranscriptionAdapterEnabled("whisperx") {
+		registry.RegisterTranscriptionAdapter("whisperx",
+			adapters.NewWhisperXAdapter(cfg.WhisperXEnv))
+	} else {
+		logger.Info("Skipping transcription adapter (disabled by ENABLED_TRANSCRIPTION_ADAPTERS)", "name", "whisperx")
+	}
+	if cfg.IsTranscriptionAdapterEnabled("parakeet") {
+		registry.RegisterTranscriptionAdapter("parakeet",
+			adapters.NewParakeetAdapter(nvidiaEnvPath))
+	} else {
+		logger.Info("Skipping transcription adapter (disabled by ENABLED_TRANSCRIPTION_ADAPTERS)", "name", "parakeet")
+	}
+	if cfg.IsTranscriptionAdapterEnabled("canary") {
+		registry.RegisterTranscriptionAdapter("canary",
+			adapters.NewCanaryAdapter(nvidiaEnvPath)) // Shares with Parakeet
+	} else {
+		logger.Info("Skipping transcription adapter (disabled by ENABLED_TRANSCRIPTION_ADAPTERS)", "name", "canary")
+	}
+	if cfg.IsTranscriptionAdapterEnabled("voxtral") {
+		registry.RegisterTranscriptionAdapter("voxtral",
+			adapters.NewVoxtralAdapter(voxtralEnvPath))
+	} else {
+		logger.Info("Skipping transcription adapter (disabled by ENABLED_TRANSCRIPTION_ADAPTERS)", "name", "voxtral")
+	}
+	if cfg.IsTranscriptionAdapterEnabled("openai_whisper") {
+		registry.RegisterTranscriptionAdapter("openai_whisper",
+			adapters.NewOpenAIAdapter(cfg.OpenAIAPIKey, cfg.OpenAIBaseURL))
+	} else {
+		logger.Info("Skipping transcription adapter (disabled by ENABLED_TRANSCRIPTION_ADAPTERS)", "name", "openai_whisper")
+	}
 
-	// Register diarization adapters
-	registry.RegisterDiarizationAdapter("pyannote",
-		adapters.NewPyAnnoteAdapter(pyannoteEnvPath)) // Dedicated environment
-	registry.RegisterDiarizationAdapter("sortformer",
-		adapters.NewSortformerAdapter(nvidiaEnvPath)) // Shares with Parakeet
+	// Register diarization adapters (filtered by ENABLED_DIARIZATION_ADAPTERS env var if set)
+	if cfg.IsDiarizationAdapterEnabled("pyannote") {
+		registry.RegisterDiarizationAdapter("pyannote",
+			adapters.NewPyAnnoteAdapter(pyannoteEnvPath)) // Dedicated environment
+	} else {
+		logger.Info("Skipping diarization adapter (disabled by ENABLED_DIARIZATION_ADAPTERS)", "name", "pyannote")
+	}
+	if cfg.IsDiarizationAdapterEnabled("sortformer") {
+		registry.RegisterDiarizationAdapter("sortformer",
+			adapters.NewSortformerAdapter(nvidiaEnvPath)) // Shares with Parakeet
+	} else {
+		logger.Info("Skipping diarization adapter (disabled by ENABLED_DIARIZATION_ADAPTERS)", "name", "sortformer")
+	}
 
 	logger.Info("Adapter registration complete")
 }

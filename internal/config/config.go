@@ -42,6 +42,52 @@ type Config struct {
 
 	// Hugging Face configuration
 	HFToken string
+
+	// Adapter filtering. If a list is non-empty, only adapters whose ID is in the list
+	// are registered at startup; the others are skipped entirely (no model download,
+	// no Python venv setup, no CPU spike). Empty list means "register everything"
+	// (backward compatible).
+	EnabledTranscriptionAdapters []string // comma-separated names in ENABLED_TRANSCRIPTION_ADAPTERS env var
+	EnabledDiarizationAdapters   []string // comma-separated names in ENABLED_DIARIZATION_ADAPTERS env var
+}
+
+// adapterEnabled returns true if `name` is allowed by the (possibly empty) allow list.
+// An empty list means "everything is enabled" (preserves prior behaviour).
+func adapterEnabled(allow []string, name string) bool {
+	if len(allow) == 0 {
+		return true
+	}
+	for _, n := range allow {
+		if strings.EqualFold(strings.TrimSpace(n), name) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsTranscriptionAdapterEnabled tells the registry whether to register a given transcription adapter.
+func (c *Config) IsTranscriptionAdapterEnabled(name string) bool {
+	return adapterEnabled(c.EnabledTranscriptionAdapters, name)
+}
+
+// IsDiarizationAdapterEnabled tells the registry whether to register a given diarization adapter.
+func (c *Config) IsDiarizationAdapterEnabled(name string) bool {
+	return adapterEnabled(c.EnabledDiarizationAdapters, name)
+}
+
+// parseAdapterList parses a comma-separated env var into a trimmed, non-empty slice.
+func parseAdapterList(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if v := strings.TrimSpace(p); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // Load loads configuration from environment variables and .env file
@@ -72,6 +118,9 @@ func Load() *Config {
 		OpenAIAPIKey:   getEnv("OPENAI_API_KEY", ""),
 		OpenAIBaseURL:  strings.TrimRight(getEnv("OPENAI_BASE_URL", "https://api.openai.com/v1"), "/"),
 		HFToken:        getEnv("HF_TOKEN", ""),
+
+		EnabledTranscriptionAdapters: parseAdapterList(getEnv("ENABLED_TRANSCRIPTION_ADAPTERS", "")),
+		EnabledDiarizationAdapters:   parseAdapterList(getEnv("ENABLED_DIARIZATION_ADAPTERS", "")),
 	}
 }
 
