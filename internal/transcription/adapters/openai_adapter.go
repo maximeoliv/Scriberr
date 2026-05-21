@@ -236,6 +236,11 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, input interfaces.AudioIn
 	writeLog("Temperature: %.2f", temp)
 	_ = writer.WriteField("temperature", fmt.Sprintf("%.2f", temp))
 
+	if a.GetBoolParameter(params, "diarize") {
+		writeLog("Diarization requested")
+		_ = writer.WriteField("diarize", "true")
+	}
+
 	if err := writer.Close(); err != nil {
 		writeLog("Error: Failed to close multipart writer: %v", err)
 		return nil, fmt.Errorf("failed to close multipart writer: %w", err)
@@ -289,12 +294,15 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, input interfaces.AudioIn
 			AvgLogprob       float64 `json:"avg_logprob"`
 			CompressionRatio float64 `json:"compression_ratio"`
 			NoSpeechProb     float64 `json:"no_speech_prob"`
+			Speaker          string  `json:"speaker"`
 		} `json:"segments"`
 		Words []struct {
-			Word  string  `json:"word"`
-			Start float64 `json:"start"`
-			End   float64 `json:"end"`
+			Word    string  `json:"word"`
+			Start   float64 `json:"start"`
+			End     float64 `json:"end"`
+			Speaker string  `json:"speaker"`
 		} `json:"words"`
+		Speakers []string `json:"speakers"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&openAIResponse); err != nil {
@@ -322,6 +330,10 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, input interfaces.AudioIn
 				End:   seg.End,
 				Text:  seg.Text,
 			}
+			if seg.Speaker != "" {
+				sp := seg.Speaker
+				result.Segments[i].Speaker = &sp
+			}
 		}
 	} else if openAIResponse.Text != "" {
 		// If no segments returned (e.g. standard json format), create one segment with the whole text
@@ -339,6 +351,10 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, input interfaces.AudioIn
 			Word:  word.Word,
 			Start: word.Start,
 			End:   word.End,
+		}
+		if word.Speaker != "" {
+			sp := word.Speaker
+			result.WordSegments[i].Speaker = &sp
 		}
 	}
 
