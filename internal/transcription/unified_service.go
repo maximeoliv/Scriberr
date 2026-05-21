@@ -426,6 +426,12 @@ func (u *UnifiedTranscriptionService) transcriptionIncludesDiarization(modelID s
 		}
 	}
 
+	// ModelOpenAI: le service Whisper distant fait la diarisation en une passe
+	// (param diarize=true -> champ speaker dans verbose_json), pas d'adapter local.
+	if modelID == ModelOpenAI && params.Diarize {
+		return true
+	}
+
 	return false
 }
 
